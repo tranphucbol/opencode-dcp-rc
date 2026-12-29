@@ -56,7 +56,6 @@ jobs:
                   {
                       echo "> Patched build of [$upstream](https://github.com/royalcat/opencode-dcp-rc)."
                       echo "> Source: [$GITHUB_REF_NAME](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME)."
-                      echo "> Install \`@tranphucbol/opencode-dcp-rc\` to get this build."
                       echo
                       cat README.md
                   } > README.tmp

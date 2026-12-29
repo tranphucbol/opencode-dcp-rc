@@ -1,8 +1,25 @@
-# @royalcat/opencode-dcp-rc
+# @tranphucbol/opencode-dcp-rc
 
-A fork of [Dynamic Context Pruning](https://github.com/Tarquinen/opencode-dynamic-context-pruning)
+A patched build of [royalcat/opencode-dcp-rc](https://github.com/royalcat/opencode-dcp-rc),
+which is a fork of
+[Dynamic Context Pruning](https://github.com/Tarquinen/opencode-dynamic-context-pruning) (DCP)
+for OpenCode V2.
 
-## Why this fork exists
+## What this build changes
+
+**Screenshots and files in tool results no longer break `compress`.** When a tool
+returned an image or a PDF, the whole file was sent to the summarizer as base64
+text. One screenshot could add hundreds of thousands of tokens, and `compress`
+failed with `prompt is too long`. This build replaces the file data with a short
+marker such as `[image/png omitted]`, both in the summary request and when
+counting tokens.
+
+The fix is proposed to royalcat in
+[royalcat/opencode-dcp-rc#1](https://github.com/royalcat/opencode-dcp-rc/pull/1).
+Everything else works as in royalcat's version, so the rest of this page describes
+both.
+
+## Why royalcat's fork exists
 
 Upstream DCP is solid engineering, but its developers have clearly focused on their
 commercial product, [Sleev](https://sleev.ai), and the open plugin gets the
@@ -37,7 +54,8 @@ default) controls this cleanup layer; injection itself stays fixed.
   `stealth` section (on by default) controls the cleanup layer; disabling it
   keeps echoed artifacts for debugging.
 
-- **Fork names.** Package `@royalcat/opencode-dcp-rc`, config `dcp-rc.jsonc` /
+- **Fork names.** Package `@tranphucbol/opencode-dcp-rc` (royalcat's own is
+  `@royalcat/opencode-dcp-rc`), config `dcp-rc.jsonc` /
   `dcp-rc.json`, and no self-update. Commands and prompt overrides keep upstream
   names: `/dcp`, `/dcp-compress`, and `dcp-prompts/overrides/`.
 
@@ -50,33 +68,45 @@ default) controls this cleanup layer; injection itself stays fixed.
 
 ## Install
 
-Requires OpenCode V2 (`@opencode/plugin` ^2.0.22; verified against 2.0.4).
+Requires OpenCode V2. Version 0.1.0 of this package was checked on OpenCode 2.2.5.
 
 ```bash
-opencode plugin add @royalcat/opencode-dcp-rc@latest
+opencode plugin add @tranphucbol/opencode-dcp-rc@latest
 ```
 
 or reference the package in `opencode.json(c)`:
 
 ```jsonc
 {
-    "plugins": ["@royalcat/opencode-dcp-rc"],
+    "plugins": ["@tranphucbol/opencode-dcp-rc"],
 }
 ```
 
-> **Note:** installing directly from the Git URL
-> (`opencode plugin add https://github.com/royalcat/opencode-dcp-rc`) currently
-> fails because of an
+If you already use `@royalcat/opencode-dcp-rc` or `@tarquinen/opencode-dcp`,
+remove it from `plugins` first, so that only one of them is loaded. Settings in
+`dcp-rc.jsonc` carry over from royalcat's version unchanged.
+
+> **Note:** installing directly from a Git URL currently fails because of an
 > [OpenCode bug](https://github.com/anomalyco/opencode/issues/49704) when
 > installing git dependencies. Install from npm as above.
 
 ### Local development
 
 ```bash
+git clone -b npm-release https://github.com/tranphucbol/opencode-dcp-rc
+cd opencode-dcp-rc
 npm install --legacy-peer-deps
 npm run build
 opencode plugin add /path/to/opencode-dcp-rc
 ```
+
+### Versions and releases
+
+This package has its own version numbers, starting at 0.1.0. The note at the top of
+the README on npm names the royalcat version each release is built from.
+
+The source is on the `npm-release` branch. Pushing a tag such as `npm-v0.1.0` runs
+`.github/workflows/publish-fork.yml`, which tests the code and publishes it to npm.
 
 ### OpenChamber extension
 
@@ -170,12 +200,19 @@ config layer.
   Anthropic, Google), the AI SDK text/reasoning path, and the experimental
   WebSocket transport used by providers such as OpenCode Go. Copies already
   stored before upgrading are not rewritten.
-- Forked from DCP v3.2.0. Upstream is AGPL-3.0-or-later; this fork keeps the
-  same license and attribution (see `LICENSE`).
+- royalcat's fork started from DCP v3.2.0. Upstream is AGPL-3.0-or-later; this
+  build keeps the same license and attribution (see `LICENSE`).
 
 ---
 
 # Upstream README
+
+> [!IMPORTANT]
+> This is the original DCP README, kept for reference. For this package:
+>
+> - Install it as described under [Install](#install), not with the command below.
+> - The config file is `dcp-rc.jsonc`, not `dcp.jsonc`, in the same folders.
+> - The `range` and `message` modes, and their prompt overrides, do not exist.
 
 # Dynamic Context Pruning Plugin
 
