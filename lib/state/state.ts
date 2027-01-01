@@ -63,6 +63,7 @@ export function createSessionState(idFormat: IdFormat = "xml"): SessionState {
         isSubAgent: false,
         compressPermission: undefined,
         passiveModeOverride: undefined,
+        droppedSkills: new Map<string, string>(),
         prune: {
             tools: new Map<string, number>(),
             messages: createPruneMessagesState(),
@@ -101,6 +102,7 @@ export function resetSessionState(state: SessionState): void {
     state.isSubAgent = false
     state.compressPermission = undefined
     state.passiveModeOverride = undefined
+    state.droppedSkills = new Map<string, string>()
     state.prune = {
         tools: new Map<string, number>(),
         messages: createPruneMessagesState(),
@@ -172,6 +174,11 @@ export async function ensureSessionInitialized(
     if (typeof persisted.passiveMode === "boolean") {
         state.passiveModeOverride = persisted.passiveMode
     }
+    state.droppedSkills = new Map(
+        Object.entries(persisted.droppedSkills ?? {}).filter(
+            (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+    )
     state.stats = {
         pruneTokenCounter: persisted.stats?.pruneTokenCounter || 0,
         totalPruneTokens: persisted.stats?.totalPruneTokens || 0,

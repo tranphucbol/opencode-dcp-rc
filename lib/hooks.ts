@@ -7,6 +7,7 @@ import { filterMessages } from "./messages/shape"
 import {
     handleContextCommand,
     handleDecompressCommand,
+    handleDropSkillCommand,
     handleHelpCommand,
     handleCompressCommand,
     handlePassiveCommand,
@@ -14,6 +15,7 @@ import {
     handleStatsCommand,
     handleSweepCommand,
 } from "./commands"
+import type { CommandNotice } from "./commands/drop-skill"
 import { compressPermission } from "./compress-permission"
 import { ensureSessionInitialized } from "./state"
 
@@ -90,7 +92,7 @@ export function createCommandExecuteHandler(
 ) {
     return async (
         input: { command: string; sessionID: string; arguments: string },
-        output: { parts: any[] },
+        output: { parts: any[]; notice?: CommandNotice },
     ) => {
         if (!config.commands.enabled) {
             return
@@ -142,6 +144,11 @@ export function createCommandExecuteHandler(
                     },
                     subArgs,
                 )
+                return
+            }
+
+            if (subcommand === "drop-skill") {
+                output.notice = await handleDropSkillCommand(commandCtx, subArgs.join(" "))
                 return
             }
 

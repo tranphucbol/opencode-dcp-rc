@@ -64,6 +64,10 @@ export function extractProtectedPromptInfo(text: string): string[] {
     return protectedTexts
 }
 
+export function formatProtectedToolSection(tool: string, output: string): string {
+    return `\n### Tool: ${tool}\n${output}`
+}
+
 export async function appendProtectedTools(
     client: any,
     state: SessionState,
@@ -97,7 +101,6 @@ export async function appendProtectedTools(
                         "metadata" in part.state ? part.state.metadata : undefined,
                     )
                 ) {
-                    const title = `Tool: ${part.tool}`
                     let output = ""
 
                     if (part.state?.status === "completed" && part.state?.output) {
@@ -148,7 +151,7 @@ export async function appendProtectedTools(
                     }
 
                     if (output) {
-                        protectedOutputs.push(`\n### ${title}\n${output}`)
+                        protectedOutputs.push(formatProtectedToolSection(part.tool, output))
                     }
                 }
             }

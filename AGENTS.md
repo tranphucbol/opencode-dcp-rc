@@ -53,6 +53,10 @@ check, typecheck, build, test, `npm audit`.
 | State persistence                       | `lib/state/`                                                                              |
 | Passive-mode override                   | `lib/passive-mode.ts` (state field in `lib/state/`, RPC `setPassive`)                     |
 | `/dcp passive` handler                  | `lib/commands/passive.ts` (+ dispatch in `lib/hooks.ts`)                                  |
+| `/dcp drop-skill` handler               | `lib/commands/drop-skill.ts` (+ dispatch in `lib/hooks.ts`)                               |
+| Dropped skill lookup and replacement    | `lib/dropped-skills.ts` (state field `droppedSkills` in `lib/state/`)                     |
+| Command result notices (V2)             | `lib/v2/notice.ts`                                                                        |
+| Drop-skill tests                        | `tests/drop-skill.test.ts` (runs the whole V2 `setup()` against a fake host)              |
 | Protected content append helpers        | `lib/compress/protected-content.ts`                                                       |
 | rc unit tests                           | `tests/rc.test.ts`, `tests/modes.test.ts`                                                 |
 | Passive command tests                   | `tests/passive-command.test.ts`, `tests/modes.test.ts`                                    |
@@ -194,6 +198,24 @@ check, typecheck, build, test, `npm audit`.
     `"80%"` / `"40%"`), overridden per model by `subagentModelMaxLimits` /
     `subagentModelMinLimits`; normal context limits and model maps are ignored in
     subagent sessions.
+
+16. `/dcp drop-skill [name]` removes one loaded skill on demand. `skill` stays in the
+    default protected tools; nothing is dropped automatically.
+    - `state.droppedSkills` holds one key per load (`<messageId>:<callID>`, or
+      `<messageId>:skill:<id>` for a skill the user typed), so a later load of the same
+      skill is not affected. It is separate from `prune.tools` because native
+      compaction clears that one.
+    - Raw copies are replaced on the outgoing copy on every request, and before
+      `compress` reads messages, so `appendProtectedTools` copies only the short line.
+    - Copies inside blocks are replaced in the stored summary by exact match on the
+      section `formatProtectedToolSection` writes. Do not parse headings: skill text can
+      contain `### Tool:` itself. Inactive blocks are edited too, so
+      decompress/recompress cannot bring the text back.
+17. Notices are the one exception to the invisibility rule in item 9. V2 commands have no
+    display channel, so `postNotice` stores a `synthetic()` message with
+    `metadata.source: "dcp-notice"`, and `stripNotices` removes it from every request.
+    Post only after `ctx.session.wait`, with `resume: false`: a message that arrives
+    during a turn costs one more model step.
 
 ## Explore later
 

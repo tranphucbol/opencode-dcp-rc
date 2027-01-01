@@ -43,6 +43,9 @@ import { analyzeContextTokens } from "../commands/context"
 import { buildStatsReport } from "../commands/stats"
 import { effectivePassiveMode, passiveModeSource, setPassiveMode } from "../passive-mode"
 import { rpc } from "./rpc"
+import { isNotice, postNotice, stripNotices } from "./notice"
+import { applyDroppedSkills } from "../dropped-skills"
+import type { CommandNotice } from "../commands/drop-skill"
 
 // Extension point for future model-invisible V2 reports. Never use synthetic()
 // here: its text would enter the model's context, unlike V1 ignored messages.
@@ -121,7 +124,13 @@ export async function setup(ctx: Plugin.Context) {
                     ctx.session.context({ sessionID: path.id }),
                     ctx.session.get({ sessionID: path.id }),
                 ])
-                return { data: history(entries, session) }
+                const messages = history(
+                    entries.filter((entry) => !isNotice(entry)),
+                    session,
+                )
+                const state = sessions.get(path.id)
+                if (state) applyDroppedSkills(state, messages)
+                return { data: messages }
             },
             prompt: async (input: {
                 path: { id: string }
@@ -151,8 +160,12 @@ export async function setup(ctx: Plugin.Context) {
             state = createSessionState("compact")
             sessions.set(sessionID, state)
         }
-        const messages = history(entries, session)
+        const messages = history(
+            entries.filter((entry) => !isNotice(entry)),
+            session,
+        )
         await ensureSessionInitialized(client, state, sessionID, logger, messages)
+        applyDroppedSkills(state, messages)
         await checkSession(client, state, logger, messages)
         const rule = [...agent.permissions, ...(session.permissions ?? [])].findLast(
             (rule) => matchesGlob("compress", rule.action) && matchesGlob("*", rule.resource),
@@ -190,6 +203,7 @@ export async function setup(ctx: Plugin.Context) {
                     event.sessionID,
                     event.agent,
                 )
+                event.messages = stripNotices(event.messages, entries)
                 if (state.isSubAgent && !config.experimental.allowSubAgents) {
                     delete event.tools.compress
                     if (kind === "context") sessionTools.set(event.sessionID, { ...event.tools })
@@ -214,6 +228,7 @@ export async function setup(ctx: Plugin.Context) {
                 syncToolCache(state, config, logger, view.messages)
                 buildToolIdList(state, view.messages)
                 prune(state, logger, view.messages, view.summaryBase)
+                applyDroppedSkills(state, view.messages)
                 await injectExtendedSubAgentResults(
                     client,
                     state,
@@ -383,6 +398,7 @@ export async function setup(ctx: Plugin.Context) {
                     description:
                         name === "dcp" ? "DCP commands" : "Ask DCP to compress the context now",
                     execute: async (invocation) => {
+                        let notice: CommandNotice | undefined
                         const prompt = await serial(invocation.sessionID, async () => {
                             const { state } = await load(invocation.sessionID)
                             const permission =
@@ -392,7 +408,7 @@ export async function setup(ctx: Plugin.Context) {
                                 invocation.prompt.text.trim().split(/\s+/)[0] === "compress"
                             )
                                 allowed(state)
-                            const output = { parts: [] }
+                            const output: { parts: any[]; notice?: CommandNotice } = { parts: [] }
                             const text = await createCommandExecuteHandler(
                                 client,
                                 state,
@@ -407,11 +423,13 @@ export async function setup(ctx: Plugin.Context) {
                                 },
                                 output,
                             )
+                            notice = output.notice
                             state.compressPermission = permission
                             if (!text) return
                             allowed(state)
                             return text
                         })
+                        if (notice) void postNotice(ctx, logger, invocation.sessionID, notice)
                         if (prompt)
                             await ctx.session.prompt({
                                 sessionID: invocation.sessionID,

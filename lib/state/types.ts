@@ -97,6 +97,8 @@ export interface SessionState {
     compressPermission: "ask" | "allow" | "deny" | undefined
     /** Session-scoped passive-mode override; undefined follows config. */
     passiveModeOverride?: boolean
+    /** Skill loads the user dropped, keyed by load (see lib/dropped-skills.ts), to the skill ID. */
+    droppedSkills: Map<string, string>
     prune: Prune
     nudges: Nudges
     stats: SessionStats

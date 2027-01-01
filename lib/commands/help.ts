@@ -29,6 +29,7 @@ const TUI_COMMANDS: [string, string][] = [
 const TOOL_COMMANDS: Record<string, [string, string]> = {
     compress: ["/dcp-compress [focus]", "Ask the model to compress the context now"],
     passive: ["/dcp passive [on|off|reset]", "Override passive mode for this session"],
+    dropSkill: ["/dcp drop-skill [name]", "List loaded skills, or remove one from the context"],
     decompress: ["/dcp decompress <n>", "Restore selected compression"],
     recompress: ["/dcp recompress <n>", "Re-apply a user-decompressed compression"],
 }
@@ -39,6 +40,7 @@ function getVisibleCommands(state: SessionState, config: PluginConfig): [string,
     if (compressPermission(state, config) !== "deny") {
         commands.push(TOOL_COMMANDS.compress)
         commands.push(TOOL_COMMANDS.passive)
+        commands.push(TOOL_COMMANDS.dropSkill)
     }
 
     return commands

@@ -16,6 +16,12 @@ counting tokens.
 
 The fix is proposed to royalcat in
 [royalcat/opencode-dcp-rc#1](https://github.com/royalcat/opencode-dcp-rc/pull/1).
+
+**`/dcp drop-skill` removes a loaded skill when you are done with it.** Skills are
+protected, so their full text stays in the context and is copied into compressed
+blocks. This command takes one skill out of the running session; see
+[Commands](#commands).
+
 Everything else works as in royalcat's version, so the rest of this page describes
 both.
 
@@ -68,7 +74,7 @@ default) controls this cleanup layer; injection itself stays fixed.
 
 ## Install
 
-Requires OpenCode V2. Version 0.1.0 of this package was checked on OpenCode 2.2.5.
+Requires OpenCode V2. Version 0.2.0 of this package was checked on OpenCode 2.2.5.
 
 ```bash
 opencode plugin add @tranphucbol/opencode-dcp-rc@latest
@@ -414,7 +420,12 @@ DCP provides a TUI panel and these commands:
 
 - `/dcp` — Opens the DCP panel with context and stats.
 - `/dcp passive [on|off|reset]` — Overrides passive mode for the current session without adding a message to the conversation.
+- `/dcp drop-skill` — Lists the skills loaded in this session, with their approximate size and where the text sits (a message or a compressed block).
+- `/dcp drop-skill <name>` — Removes that skill's text from every later request and leaves one short line in its place. It calls no model and keeps the written part of each summary. Loading the skill again brings it back. The next request reads less from the prompt cache, because earlier context changed.
 - `/dcp-compress [focus]` — Asks the model to compress the context now. Optional focus text directs what content to compress.
+
+The `drop-skill` result is shown as a short notice in the conversation, once the
+session is idle. The notice is stored in the session but not sent to the model.
 
 ### Prompt Overrides
 

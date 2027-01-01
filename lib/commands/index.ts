@@ -1,5 +1,6 @@
 export { handleContextCommand } from "./context"
 export { handleDecompressCommand } from "./decompress"
+export { handleDropSkillCommand } from "./drop-skill"
 export { handleHelpCommand } from "./help"
 export { handleCompressCommand } from "./manual"
 export { handlePassiveCommand } from "./passive"

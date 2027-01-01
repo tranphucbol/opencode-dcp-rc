@@ -55,14 +55,8 @@ export function history(entries: History, session: Session): WithParts[] {
             ]
         }
         let text: string | undefined
-        if (entry.type === "user")
-            text = [
-                ...(entry.skills ?? []).flatMap((skill) =>
-                    skill.text === undefined ? [] : [skill.text],
-                ),
-                entry.text,
-            ].join("\n\n")
-        if (entry.type === "synthetic" || entry.type === "skill") text = entry.text
+        if (entry.type === "user" || entry.type === "synthetic" || entry.type === "skill")
+            text = entry.text
         if (entry.type === "location-switched")
             text = `The working directory has been changed to ${entry.location.directory}.`
         if (entry.type === "shell" && entry.metadata?.background !== true)
@@ -71,7 +65,29 @@ export function history(entries: History, session: Session): WithParts[] {
             return [
                 {
                     info: info(entry.id, "user", session, entry),
-                    parts: [{ ...base, id: `${entry.id}:text`, type: "text", text }],
+                    parts: [
+                        ...(entry.type === "user" ? (entry.skills ?? []) : []).flatMap(
+                            (skill, index) =>
+                                skill.text === undefined
+                                    ? []
+                                    : [
+                                          {
+                                              ...base,
+                                              id: `${entry.id}:skill:${index}`,
+                                              type: "text",
+                                              text: skill.text,
+                                              ...skillMetadata(entry, skill.text),
+                                          },
+                                      ],
+                        ),
+                        {
+                            ...base,
+                            id: `${entry.id}:text`,
+                            type: "text",
+                            text,
+                            ...(entry.type === "skill" ? skillMetadata(entry, text) : {}),
+                        },
+                    ],
                 } as WithParts,
             ]
         }
@@ -80,6 +96,17 @@ export function history(entries: History, session: Session): WithParts[] {
         }
         return []
     })
+}
+
+/** Marks text that is a skill the user typed as a command, so it can be dropped later. */
+function skillMetadata(entry: History[number], text: string) {
+    const skill =
+        entry.type === "user"
+            ? entry.skills?.find((skill) => skill.text === text)
+            : entry.type === "skill" && entry.text === text
+              ? { id: entry.skill, name: entry.name }
+              : undefined
+    return skill ? { metadata: { skill: { id: skill.id, name: skill.name } } } : {}
 }
 
 function output(content: ReadonlyArray<{ type: string; text?: string }>): unknown {
@@ -111,7 +138,13 @@ export function project(native: Message[], entries: History, session: Session) {
         for (const [index, part] of message.content.entries()) {
             let projected: Part | undefined
             if (part.type === "text")
-                projected = { ...base, id: `${message.id}:${index}`, type: "text", text: part.text }
+                projected = {
+                    ...base,
+                    id: `${message.id}:${index}`,
+                    type: "text",
+                    text: part.text,
+                    ...skillMetadata(entry, part.text),
+                }
             if (part.type === "media") {
                 // Tolerate both media shapes: older hosts expose mediaType/data
                 // directly, newer ones nest them under `media`.

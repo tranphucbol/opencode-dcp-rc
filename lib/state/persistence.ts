@@ -43,6 +43,8 @@ export interface PersistedSessionState {
     sessionName?: string
     /** Session-scoped passive-mode override; absent follows config. */
     passiveMode?: boolean
+    /** Skill loads removed by `/dcp drop-skill`. */
+    droppedSkills?: Record<string, string>
     prune: PersistedPrune
     nudges: PersistedNudges
     stats: SessionStats
@@ -97,6 +99,7 @@ export async function saveSessionState(
         const state: PersistedSessionState = {
             sessionName: sessionName,
             passiveMode: sessionState.passiveModeOverride,
+            droppedSkills: Object.fromEntries(sessionState.droppedSkills),
             prune: {
                 tools: Object.fromEntries(sessionState.prune.tools),
                 messages: serializePruneMessagesState(sessionState.prune.messages),
